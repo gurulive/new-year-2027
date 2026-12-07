@@ -7,7 +7,8 @@ import {
   Minus,
   Camera,
   Crown,
-  Check,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 import { Product, CATEGORY_STYLES, formatBaht } from "../data/products";
 import { ProductIcon } from "./ProductIcon";
@@ -32,10 +33,13 @@ export function ProductCard({
 }: ProductCardProps) {
   const [isDragging, setIsDragging] = useState(false);
   const [imgError, setImgError] = useState(false);
+  const [showSpec, setShowSpec] = useState(false);
 
   const isGrandPrize = product.price > 10000;
   const catStyle = CATEGORY_STYLES[product.category];
-  const imageSrc = !imgError ? customImage || product.defaultImageUrl : undefined;
+  const imageSrc = !imgError
+    ? customImage || product.defaultImageUrl
+    : undefined;
 
   const handleDrop = async (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -64,139 +68,135 @@ export function ProductCard({
 
   return (
     <div
-      className={`group bg-white rounded-xl overflow-hidden flex flex-col transition-all duration-200 border ${
+      className={`group bg-white rounded-xl transition-all duration-150 border ${
         quantity > 0
-          ? "border-[#EE4D2D] ring-2 ring-[#EE4D2D]/15 shadow-md"
-          : "border-slate-200/80 hover:border-[#EE4D2D]/50 hover:shadow-md shadow-xs"
+          ? "border-[#EE4D2D] ring-1 ring-[#EE4D2D]/25 bg-orange-50/15 shadow-xs"
+          : "border-slate-200/85 hover:border-[#EE4D2D]/50 hover:shadow-xs"
       }`}
     >
-      {/* Image / Icon Area */}
-      <div
-        className={`relative aspect-square w-full overflow-hidden bg-white border-b border-slate-100 select-none ${
-          isDragging ? "ring-2 ring-inset ring-[#EE4D2D] bg-orange-50" : ""
-        }`}
-        onDragOver={(e) => {
-          e.preventDefault();
-          setIsDragging(true);
-        }}
-        onDragLeave={() => setIsDragging(false)}
-        onDrop={handleDrop}
-      >
-        {imageSrc ? (
-          <img
-            src={imageSrc}
-            alt={product.name}
-            loading="lazy"
-            className="w-full h-full object-contain bg-white p-3 transition-transform duration-300 group-hover:scale-105"
-            onError={() => setImgError(true)}
-          />
-        ) : (
-          <ProductIcon iconKind={product.iconKind} category={product.category} />
-        )}
-
-        {/* Top-left Badges */}
-        <div className="absolute top-2 left-2 flex flex-col items-start gap-1 z-10">
-          <span className="text-[11px] font-semibold bg-slate-900/75 text-white px-2 py-0.5 rounded-md backdrop-blur-xs">
-            #{product.id}
-          </span>
-          {isGrandPrize && (
-            <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-gradient-to-r from-[#D0011B] to-[#EE4D2D] text-white px-2 py-0.5 rounded-md shadow-sm">
-              <Crown className="w-3 h-3 text-amber-300 fill-amber-300" />
-              รางวัลใหญ่
-            </span>
+      {/* Main Compact 3-Column Horizontal Row */}
+      <div className="flex flex-row items-center justify-between gap-2.5 p-2.5">
+        {/* Left: Compact Square Thumbnail (64x64 mobile, 72x72 tablet/desktop) */}
+        <div
+          className={`relative w-16 h-16 sm:w-[72px] sm:h-[72px] shrink-0 rounded-lg overflow-hidden bg-white border border-slate-100 select-none ${
+            isDragging ? "ring-2 ring-[#EE4D2D] bg-orange-50" : ""
+          }`}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setIsDragging(true);
+          }}
+          onDragLeave={() => setIsDragging(false)}
+          onDrop={handleDrop}
+        >
+          {imageSrc ? (
+            <img
+              src={imageSrc}
+              alt={product.name}
+              loading="lazy"
+              className="w-full h-full object-contain bg-white p-1"
+              onError={() => setImgError(true)}
+            />
+          ) : (
+            <ProductIcon
+              iconKind={product.iconKind}
+              category={product.category}
+              size="sm"
+            />
           )}
-        </div>
 
-        {/* Selected indicator badge */}
-        {quantity > 0 && (
-          <div className="absolute bottom-2 left-2 z-10 inline-flex items-center gap-1 bg-[#EE4D2D] text-white text-[11px] font-semibold px-2 py-0.5 rounded-full shadow-sm">
-            <Check className="w-3 h-3 stroke-[3]" />
-            เลือกแล้ว {quantity} ชิ้น
-          </div>
-        )}
-
-        {/* Top-right Edit Image Button */}
-        <button
-          type="button"
-          onClick={() => onOpenImageModal(product)}
-          className="absolute top-2 right-2 z-10 inline-flex items-center gap-1 bg-white/90 hover:bg-white text-slate-600 hover:text-[#EE4D2D] border border-slate-200/80 px-2 py-1 rounded-lg text-[11px] font-medium shadow-xs transition opacity-90 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 cursor-pointer"
-          title="อัปโหลดหรือวางลิงก์รูปภาพสินค้า"
-        >
-          <Camera className="w-3.5 h-3.5" />
-          <span>รูปภาพ</span>
-        </button>
-
-        {isDragging && (
-          <div className="absolute inset-0 z-20 bg-[#EE4D2D]/15 backdrop-blur-[1px] flex items-center justify-center">
-            <span className="bg-white text-[#EE4D2D] text-xs font-semibold px-3 py-1.5 rounded-full shadow">
-              วางรูปภาพที่นี่
-            </span>
-          </div>
-        )}
-      </div>
-
-      {/* Content Area */}
-      <div className="p-3.5 flex flex-col flex-1">
-        <div className="mb-1.5">
-          <span
-            className={`inline-block text-[10px] font-medium px-2 py-0.5 rounded-full ${catStyle.badgeBg} ${catStyle.badgeText}`}
+          {/* Subtle camera icon on hover/tap to change image */}
+          <button
+            type="button"
+            onClick={() => onOpenImageModal(product)}
+            className="absolute bottom-0.5 right-0.5 p-1 rounded-md bg-white/90 hover:bg-white text-slate-500 hover:text-[#EE4D2D] border border-slate-200/80 shadow-2xs opacity-0 group-hover:opacity-100 focus:opacity-100 transition cursor-pointer"
+            title="เปลี่ยนรูปภาพสินค้า"
+            aria-label="เปลี่ยนรูปภาพสินค้า"
           >
-            {product.category}
-          </span>
+            <Camera className="w-3 h-3" />
+          </button>
         </div>
 
-        <h3
-          className="text-sm font-semibold text-slate-800 leading-snug line-clamp-2 min-h-[2.5rem]"
-          title={product.name}
-        >
-          {product.name}
-        </h3>
-
-        <p
-          className="text-xs text-slate-500 mt-1 line-clamp-2 min-h-[2rem] leading-relaxed"
-          title={product.spec}
-        >
-          {product.spec}
-        </p>
-
-        {/* Price & Action */}
-        <div className="mt-auto pt-3 border-t border-slate-100">
-          <div className="flex items-baseline justify-between gap-2 mb-2.5">
-            <div className="flex items-baseline gap-1">
-              <span className="text-xs font-semibold text-[#EE4D2D]">฿</span>
-              <span className="text-lg font-bold text-[#EE4D2D] tracking-tight">
-                {formatBaht(product.price)}
-              </span>
-              <span className="text-[11px] text-slate-400">บาท</span>
-            </div>
-            {quantity > 0 && (
-              <span className="text-[11px] font-medium text-slate-500">
-                รวม{" "}
-                <span className="text-slate-800 font-semibold">
-                  {formatBaht(product.price * quantity)}
-                </span>
+        {/* Center: Compact Product Info */}
+        <div className="flex-1 min-w-0">
+          {/* Top Inline Metadata Row */}
+          <div className="flex items-center gap-1.5 flex-wrap mb-0.5">
+            <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-1.5 py-0.2 rounded">
+              #{product.id}
+            </span>
+            {isGrandPrize && (
+              <span className="inline-flex items-center gap-0.5 text-[10px] font-bold bg-gradient-to-r from-[#D0011B] to-[#EE4D2D] text-white px-1.5 py-0.2 rounded">
+                <Crown className="w-2.5 h-2.5 text-amber-300 fill-amber-300" />
+                รางวัลใหญ่
               </span>
             )}
+            <span
+              className={`text-[10px] font-medium px-1.5 py-0.2 rounded truncate max-w-[120px] ${catStyle.badgeBg} ${catStyle.badgeText}`}
+            >
+              {product.category}
+            </span>
           </div>
 
+          {/* Product Name (Strict 2-line clamp) */}
+          <h3
+            className="text-[13px] sm:text-sm font-semibold text-slate-800 leading-snug line-clamp-2"
+            title={product.name}
+          >
+            {product.name}
+          </h3>
+
+          {/* Price & Optional Subtotal / Spec Toggle */}
+          <div className="flex items-center justify-between gap-2 mt-1">
+            <div className="flex items-baseline gap-1.5 flex-wrap">
+              <span className="text-sm font-bold text-[#EE4D2D] tracking-tight">
+                ฿{formatBaht(product.price)}
+              </span>
+              {quantity > 0 && (
+                <span className="text-[11px] font-semibold text-slate-600 bg-orange-100/70 px-1.5 py-0.2 rounded">
+                  รวม ฿{formatBaht(product.price * quantity)}
+                </span>
+              )}
+            </div>
+
+            {product.spec && (
+              <button
+                type="button"
+                onClick={() => setShowSpec((prev) => !prev)}
+                className="inline-flex items-center gap-0.5 text-[10px] text-slate-400 hover:text-[#EE4D2D] transition cursor-pointer shrink-0"
+                title="ดูรายละเอียดเพิ่มเติม"
+              >
+                <span>สเปก</span>
+                {showSpec ? (
+                  <ChevronUp className="w-3 h-3" />
+                ) : (
+                  <ChevronDown className="w-3 h-3" />
+                )}
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Right: Action Button / Compact Stepper (Thumb-friendly, vertically centered) */}
+        <div className="shrink-0 flex items-center">
           {quantity === 0 ? (
             <button
               type="button"
               onClick={() => onSetQuantity(product.id, 1)}
-              className="w-full py-2 px-3 rounded-lg bg-[#EE4D2D] hover:bg-[#D93F21] active:scale-[0.99] text-white text-sm font-medium flex items-center justify-center gap-1.5 shadow-xs transition cursor-pointer"
+              className="px-2.5 sm:px-3 py-2 rounded-lg bg-[#EE4D2D] hover:bg-[#D93F21] active:scale-95 text-white text-xs font-semibold inline-flex items-center gap-1 shadow-2xs transition cursor-pointer whitespace-nowrap"
             >
-              <ShoppingCart className="w-4 h-4" />
-              ใส่ตะกร้า
+              <ShoppingCart className="w-3.5 h-3.5 shrink-0" />
+              <span>+ ใส่ตะกร้า</span>
             </button>
           ) : (
-            <div className="flex items-center justify-between border border-[#EE4D2D] rounded-lg overflow-hidden bg-orange-50/40">
+            <div className="inline-flex items-center h-8 border border-[#EE4D2D] rounded-lg overflow-hidden bg-white shadow-2xs">
               <button
                 type="button"
-                onClick={() => onSetQuantity(product.id, Math.max(0, quantity - 1))}
-                className="w-10 h-9 flex items-center justify-center text-[#EE4D2D] hover:bg-[#EE4D2D] hover:text-white transition cursor-pointer"
+                onClick={() =>
+                  onSetQuantity(product.id, Math.max(0, quantity - 1))
+                }
+                className="w-7 h-8 flex items-center justify-center text-[#EE4D2D] hover:bg-[#EE4D2D] hover:text-white transition cursor-pointer"
                 aria-label="ลดจำนวน"
               >
-                <Minus className="w-4 h-4" />
+                <Minus className="w-3.5 h-3.5" />
               </button>
               <input
                 type="number"
@@ -205,20 +205,36 @@ export function ProductCard({
                 value={quantity}
                 onChange={handleQtyInput}
                 aria-label="จำนวนชิ้น"
-                className="w-full h-9 text-center text-sm font-bold text-[#EE4D2D] bg-white focus:outline-none border-x border-[#EE4D2D]/25"
+                className="w-9 h-8 text-center text-xs font-bold text-[#EE4D2D] bg-orange-50/40 focus:bg-white focus:outline-none border-x border-[#EE4D2D]/25"
               />
               <button
                 type="button"
-                onClick={() => onSetQuantity(product.id, Math.min(999, quantity + 1))}
-                className="w-10 h-9 flex items-center justify-center text-[#EE4D2D] hover:bg-[#EE4D2D] hover:text-white transition cursor-pointer"
+                onClick={() =>
+                  onSetQuantity(product.id, Math.min(999, quantity + 1))
+                }
+                className="w-7 h-8 flex items-center justify-center text-[#EE4D2D] hover:bg-[#EE4D2D] hover:text-white transition cursor-pointer"
                 aria-label="เพิ่มจำนวน"
               >
-                <Plus className="w-4 h-4" />
+                <Plus className="w-3.5 h-3.5" />
               </button>
             </div>
           )}
         </div>
       </div>
+
+      {/* Expandable Spec Drawer (Hidden by default so rows stay compact) */}
+      {showSpec && product.spec && (
+        <div className="px-3 pb-2.5 pt-1.5 border-t border-slate-100 text-[11px] text-slate-600 bg-slate-50/60 rounded-b-xl flex items-center justify-between gap-2">
+          <p className="leading-relaxed">{product.spec}</p>
+          <button
+            type="button"
+            onClick={() => onOpenImageModal(product)}
+            className="text-[11px] text-[#EE4D2D] hover:underline font-medium shrink-0 cursor-pointer"
+          >
+            เปลี่ยนรูป
+          </button>
+        </div>
+      )}
     </div>
   );
 }

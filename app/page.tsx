@@ -286,38 +286,38 @@ export default function LuckyDrawCatalogPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F5F5F5] pb-24">
-      {/* Shopee-style Top Brand Header */}
-      <header className="bg-gradient-to-r from-[#EE4D2D] via-[#F65532] to-[#FF6533] text-white shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 py-3.5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-white/15 border border-white/25 backdrop-blur-xs flex items-center justify-center shrink-0">
-              <Gift className="w-6 h-6 text-white" />
+      {/* Compact Shopee-style Top Brand Header */}
+      <header className="bg-gradient-to-r from-[#EE4D2D] via-[#F65532] to-[#FF6533] text-white shadow-xs">
+        <div className="max-w-7xl mx-auto px-3 sm:px-4 py-2 sm:py-3 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+              <Gift className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
             </div>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-base sm:text-xl font-bold tracking-tight leading-tight">
-                  แค็ตตาล็อกเลือกของรางวัลจับฉลากปีใหม่
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <h1 className="text-sm sm:text-lg font-bold tracking-tight leading-tight truncate">
+                  แค็ตตาล็อกของรางวัลจับฉลากปีใหม่
                 </h1>
-                <span className="text-[10px] sm:text-[11px] font-semibold bg-amber-300 text-amber-950 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
+                <span className="hidden md:inline-flex text-[10px] font-semibold bg-amber-300 text-amber-950 px-2 py-0.5 rounded-full items-center gap-1 shrink-0">
                   <Sparkles className="w-3 h-3" />
                   New Year Lucky Draw
                 </span>
               </div>
-              <p className="text-xs text-white/85 mt-0.5">
+              <p className="hidden sm:block text-[11px] text-white/85">
                 เลือกของรางวัล ระบุจำนวนชิ้น และตรวจสอบงบประมาณแบบเรียลไทม์ ({INITIAL_PRODUCTS.length} รายการ)
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 self-end sm:self-auto">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => setIsCartOpen(true)}
-              className="relative inline-flex items-center gap-2 bg-white text-[#EE4D2D] hover:bg-orange-50 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold shadow-xs transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 bg-white text-[#EE4D2D] hover:bg-orange-50 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-lg sm:rounded-xl text-xs sm:text-sm font-semibold shadow-xs transition cursor-pointer"
             >
               <ShoppingCart className="w-4 h-4" />
-              <span>ตะกร้าของรางวัล</span>
-              <span className="bg-[#EE4D2D] text-white text-[11px] font-bold px-2 py-0.5 rounded-full min-w-[1.5rem] text-center">
+              <span className="hidden sm:inline">ตะกร้า</span>
+              <span className="bg-[#EE4D2D] text-white text-[11px] font-bold px-1.5 py-0.2 rounded-full min-w-[1.35rem] text-center">
                 {formatBaht(totalQty)}
               </span>
             </button>
@@ -325,7 +325,7 @@ export default function LuckyDrawCatalogPage() {
               <button
                 type="button"
                 onClick={() => setIsApprovalOpen(true)}
-                className="inline-flex items-center gap-1.5 bg-white/15 hover:bg-white/25 border border-white/30 text-white px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition cursor-pointer"
+                className="inline-flex items-center gap-1 bg-white/15 hover:bg-white/25 border border-white/30 text-white px-2.5 py-1.5 sm:py-2 rounded-lg sm:rounded-xl text-xs sm:text-sm font-medium transition cursor-pointer"
               >
                 <FileText className="w-4 h-4" />
                 <span className="hidden md:inline">ใบอนุมัติ</span>
@@ -335,7 +335,7 @@ export default function LuckyDrawCatalogPage() {
         </div>
       </header>
 
-      {/* Sticky Budget Control Bar */}
+      {/* Compact Sticky Budget Control Bar */}
       <section
         aria-label="แถบควบคุมงบประมาณ"
         className={`sticky top-0 z-30 border-b transition-colors duration-200 shadow-xs ${
@@ -344,53 +344,69 @@ export default function LuckyDrawCatalogPage() {
             : "bg-white/95 border-slate-200/90 backdrop-blur-md"
         }`}
       >
-        <div className="max-w-7xl mx-auto px-4 py-3">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center">
-            {/* Target Budget Input */}
-            <div className="lg:col-span-4 flex items-center gap-2.5">
-              <label
-                htmlFor="target-budget-input"
-                className="text-xs font-semibold text-slate-600 whitespace-nowrap"
-              >
-                งบประมาณเป้าหมาย:
-              </label>
-              <div className="relative flex-1 max-w-[200px]">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-[#EE4D2D]">
-                  ฿
-                </span>
-                <input
-                  id="target-budget-input"
-                  type="text"
-                  inputMode="numeric"
-                  value={budgetInput}
-                  onChange={handleBudgetChange}
-                  placeholder="300,000"
-                  className="w-full pl-7 pr-10 py-1.5 text-sm font-bold text-slate-800 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[#EE4D2D] focus:ring-2 focus:ring-[#EE4D2D]/15"
-                />
-                <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] text-slate-400">
-                  บาท
-                </span>
+        <div className="max-w-7xl mx-auto px-3 sm:px-4 py-2">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-4">
+            {/* Top row on mobile: Target Budget + Used/Remaining */}
+            <div className="flex items-center justify-between sm:justify-start gap-2 shrink-0">
+              <div className="flex items-center gap-1.5">
+                <label
+                  htmlFor="target-budget-input"
+                  className="text-[11px] sm:text-xs font-semibold text-slate-600 whitespace-nowrap"
+                >
+                  งบเป้าหมาย:
+                </label>
+                <div className="relative w-[124px] sm:w-[155px]">
+                  <span className="absolute left-2 top-1/2 -translate-y-1/2 text-[11px] font-bold text-[#EE4D2D]">
+                    ฿
+                  </span>
+                  <input
+                    id="target-budget-input"
+                    type="text"
+                    inputMode="numeric"
+                    value={budgetInput}
+                    onChange={handleBudgetChange}
+                    placeholder="300,000"
+                    className="w-full pl-5 pr-7 py-1 text-xs sm:text-sm font-bold text-slate-800 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[#EE4D2D] focus:ring-1 focus:ring-[#EE4D2D]/20"
+                  />
+                  <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-slate-400">
+                    บ.
+                  </span>
+                </div>
+              </div>
+
+              {/* Mobile compact remaining pill */}
+              <div className="sm:hidden">
+                {isOverBudget ? (
+                  <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-red-600 bg-red-100 px-2 py-0.5 rounded-full">
+                    <AlertTriangle className="w-3 h-3" />
+                    เกิน {formatBaht(Math.abs(remaining))}
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-2 py-0.5 rounded-full">
+                    เหลือ {formatBaht(Math.max(0, remaining))}
+                  </span>
+                )}
               </div>
             </div>
 
             {/* Progress Bar + Stats */}
-            <div className="lg:col-span-8 space-y-1.5">
-              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs">
-                <div className="flex items-center gap-2">
-                  <span className="text-slate-500">ใช้ไปแล้ว:</span>
+            <div className="flex-1 space-y-1">
+              <div className="flex items-center justify-between gap-2 text-[11px] sm:text-xs">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-slate-500">ใช้ไป:</span>
                   <span
-                    className={`font-bold text-sm ${
+                    className={`font-bold text-xs sm:text-sm ${
                       isOverBudget ? "text-red-600" : "text-[#EE4D2D]"
                     }`}
                   >
-                    {formatBaht(totalAmount)} บาท
+                    ฿{formatBaht(totalAmount)}
                   </span>
-                  <span className="text-[11px] text-slate-400">
-                    ({rawPercent.toFixed(1)}% • {formatBaht(totalQty)} ชิ้น)
+                  <span className="text-[10px] sm:text-[11px] text-slate-400">
+                    ({rawPercent.toFixed(0)}% • {formatBaht(totalQty)} ชิ้น)
                   </span>
                 </div>
 
-                <div className="flex items-center gap-1.5">
+                <div className="hidden sm:flex items-center gap-1.5">
                   {isOverBudget ? (
                     <span className="inline-flex items-center gap-1 font-bold text-red-600 bg-red-100 px-2.5 py-0.5 rounded-full">
                       <AlertTriangle className="w-3.5 h-3.5" />
@@ -405,8 +421,8 @@ export default function LuckyDrawCatalogPage() {
                 </div>
               </div>
 
-              {/* Progress Track */}
-              <div className="w-full h-2.5 bg-slate-200/80 rounded-full overflow-hidden">
+              {/* Slim Progress Track */}
+              <div className="w-full h-2 bg-slate-200/80 rounded-full overflow-hidden">
                 <div
                   className={`h-full rounded-full transition-all duration-300 ${
                     isOverBudget
@@ -424,65 +440,67 @@ export default function LuckyDrawCatalogPage() {
       </section>
 
       {/* Main Content */}
-      <main className="max-w-7xl w-full mx-auto px-4 pt-5 flex-1 space-y-4">
-        {/* Search, Sort & Filter Controls */}
-        <div className="bg-white rounded-2xl p-3.5 sm:p-4 shadow-2xs border border-slate-200/80 space-y-3.5">
-          <div className="flex flex-col md:flex-row gap-3">
+      <main className="max-w-7xl w-full mx-auto px-3 sm:px-4 pt-2.5 sm:pt-4 flex-1 space-y-2.5 sm:space-y-3.5">
+        {/* Compact Search, Sort & Category Controls */}
+        <div className="bg-white rounded-xl p-2.5 sm:p-3 shadow-2xs border border-slate-200/80 space-y-2">
+          {/* Single-row Search + Sort + Selected Filter */}
+          <div className="flex items-center gap-1.5 sm:gap-2">
             {/* Search Input */}
-            <div className="relative flex-1">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <div className="relative flex-1 min-w-0">
+              <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-400 absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="ค้นหาชื่อของรางวัล, ยี่ห้อ, รุ่น หรือสเปก (เช่น ทองคำ, TCL, Philips, พัดลม)..."
-                className="w-full pl-10 pr-9 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#EE4D2D] focus:ring-2 focus:ring-[#EE4D2D]/15 transition"
+                placeholder="ค้นหาสินค้า, รุ่น, ยี่ห้อ..."
+                className="w-full pl-8 sm:pl-9 pr-7 py-1.5 sm:py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:border-[#EE4D2D] focus:ring-1 focus:ring-[#EE4D2D]/20 transition"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery("")}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 rounded-full cursor-pointer"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-slate-400 hover:text-slate-600 rounded-full cursor-pointer"
                   aria-label="ล้างคำค้นหา"
                 >
-                  <X className="w-4 h-4" />
+                  <X className="w-3.5 h-3.5" />
                 </button>
               )}
             </div>
 
-            {/* Sort & Selected Toggle */}
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => setOnlySelected((prev) => !prev)}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium border transition cursor-pointer ${
-                  onlySelected
-                    ? "bg-[#EE4D2D] text-white border-[#EE4D2D]"
-                    : "bg-white text-slate-700 border-slate-200 hover:border-[#EE4D2D]/50"
-                }`}
+            {/* Sort Select (same line on mobile) */}
+            <div className="relative flex items-center shrink-0">
+              <ArrowUpDown className="w-3.5 h-3.5 text-slate-400 absolute left-2 pointer-events-none" />
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as SortOption)}
+                aria-label="เรียงลำดับสินค้า"
+                className="pl-7 pr-2 sm:pr-6 py-1.5 sm:py-2 text-[11px] sm:text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-[#EE4D2D] cursor-pointer max-w-[120px] sm:max-w-none"
               >
-                <Filter className="w-4 h-4" />
-                <span>ที่เลือกแล้ว ({cartItems.length})</span>
-              </button>
-
-              <div className="relative flex items-center">
-                <ArrowUpDown className="w-4 h-4 text-slate-400 absolute left-3 pointer-events-none" />
-                <select
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value as SortOption)}
-                  aria-label="เรียงลำดับสินค้า"
-                  className="pl-9 pr-8 py-2.5 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-[#EE4D2D] focus:ring-2 focus:ring-[#EE4D2D]/15 cursor-pointer"
-                >
-                  <option value="price_desc">ราคา: สูงไปต่ำ</option>
-                  <option value="price_asc">ราคา: ต่ำไปสูง</option>
-                  <option value="default">เรียง: ตามลำดับรายการ</option>
-                </select>
-              </div>
+                <option value="price_desc">ราคา: สูงไปต่ำ</option>
+                <option value="price_asc">ราคา: ต่ำไปสูง</option>
+                <option value="default">ตามลำดับ</option>
+              </select>
             </div>
+
+            {/* Selected Filter Toggle */}
+            <button
+              type="button"
+              onClick={() => setOnlySelected((prev) => !prev)}
+              className={`inline-flex items-center gap-1 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg text-[11px] sm:text-xs font-medium border transition cursor-pointer shrink-0 ${
+                onlySelected
+                  ? "bg-[#EE4D2D] text-white border-[#EE4D2D]"
+                  : "bg-white text-slate-700 border-slate-200 hover:border-[#EE4D2D]/50"
+              }`}
+              title="แสดงเฉพาะรายการที่เลือกแล้ว"
+            >
+              <Filter className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">ที่เลือก</span>
+              <span>({cartItems.length})</span>
+            </button>
           </div>
 
-          {/* Category Tabs */}
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+          {/* Compact Horizontal Category Tabs */}
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
             {CATEGORIES.map((cat) => {
               const isActive = selectedCategory === cat;
               return (
@@ -490,15 +508,15 @@ export default function LuckyDrawCatalogPage() {
                   key={cat}
                   type="button"
                   onClick={() => setSelectedCategory(cat)}
-                  className={`px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap transition flex items-center gap-1.5 cursor-pointer border ${
+                  className={`px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-medium whitespace-nowrap transition flex items-center gap-1 cursor-pointer border ${
                     isActive
-                      ? "bg-[#EE4D2D] text-white border-[#EE4D2D] shadow-xs"
+                      ? "bg-[#EE4D2D] text-white border-[#EE4D2D] shadow-2xs"
                       : "bg-slate-50 text-slate-600 border-slate-200/80 hover:bg-orange-50 hover:text-[#EE4D2D] hover:border-orange-200"
                   }`}
                 >
                   <span>{cat}</span>
                   <span
-                    className={`text-[11px] px-1.5 py-0.2 rounded-full ${
+                    className={`text-[10px] px-1.5 rounded-full ${
                       isActive
                         ? "bg-white/20 text-white"
                         : "bg-slate-200/80 text-slate-600"
@@ -512,28 +530,28 @@ export default function LuckyDrawCatalogPage() {
           </div>
         </div>
 
-        {/* Results Info Bar */}
-        <div className="flex items-center justify-between text-xs text-slate-500 px-1">
+        {/* Compact Results Info Bar */}
+        <div className="flex items-center justify-between text-[11px] text-slate-500 px-0.5">
           <p>
             แสดง <strong className="text-slate-800">{filteredProducts.length}</strong>{" "}
-            จากทั้งหมด {INITIAL_PRODUCTS.length} รายการ
+            / {INITIAL_PRODUCTS.length} รายการ
             {selectedCategory !== "ทั้งหมด" && (
-              <span> ในหมวด &ldquo;{selectedCategory}&rdquo;</span>
+              <span> • {selectedCategory}</span>
             )}
           </p>
           <p className="hidden sm:block text-slate-400">
-            เคล็ดลับ: กดปุ่ม &ldquo;รูปภาพ&rdquo; หรือลากไฟล์รูปมาวางบนการ์ดเพื่อเปลี่ยนภาพสินค้าได้ทันที
+            กด &ldquo;สเปก&rdquo; เพื่อดูรายละเอียดเพิ่มเติม หรือคลิกไอคอนกล้องบนรูปเพื่อเปลี่ยนภาพสินค้า
           </p>
         </div>
 
-        {/* Product Grid */}
+        {/* Compact Horizontal Product List / Responsive Grid */}
         {filteredProducts.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-12 text-center">
-            <Search className="w-10 h-10 text-slate-300 mx-auto mb-3" />
-            <h3 className="text-base font-semibold text-slate-700">
+          <div className="bg-white rounded-xl border border-slate-200/80 p-10 text-center">
+            <Search className="w-9 h-9 text-slate-300 mx-auto mb-2.5" />
+            <h3 className="text-sm font-semibold text-slate-700">
               ไม่พบรายการของรางวัลที่ค้นหา
             </h3>
-            <p className="text-xs text-slate-500 mt-1 mb-4">
+            <p className="text-xs text-slate-500 mt-1 mb-3">
               ลองเปลี่ยนคำค้นหาหรือเลือกหมวดหมู่ &ldquo;ทั้งหมด&rdquo;
             </p>
             <button
@@ -543,13 +561,13 @@ export default function LuckyDrawCatalogPage() {
                 setSelectedCategory("ทั้งหมด");
                 setOnlySelected(false);
               }}
-              className="px-4 py-2 text-xs font-semibold bg-[#EE4D2D] text-white rounded-lg hover:bg-[#D93F21] transition cursor-pointer"
+              className="px-4 py-1.5 text-xs font-semibold bg-[#EE4D2D] text-white rounded-lg hover:bg-[#D93F21] transition cursor-pointer"
             >
               แสดงสินค้าทั้งหมด
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-2.5">
             {filteredProducts.map((product) => (
               <ProductCard
                 key={product.id}
