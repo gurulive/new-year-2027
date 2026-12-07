@@ -1,0 +1,647 @@
+"use client";
+
+import React, { useState, useEffect, useMemo, useCallback } from "react";
+import {
+  Search,
+  ShoppingCart,
+  Gift,
+  AlertTriangle,
+  CheckCircle2,
+  ArrowUpDown,
+  X,
+  FileText,
+  Sparkles,
+  Filter,
+} from "lucide-react";
+import {
+  INITIAL_PRODUCTS,
+  CATEGORIES,
+  Category,
+  Product,
+  ProductCategory,
+  formatBaht,
+} from "./data/products";
+import { ProductCard } from "./components/ProductCard";
+import {
+  CartDrawer,
+  CartItemDetail,
+  CategorySummary,
+} from "./components/CartDrawer";
+import { ApprovalModal } from "./components/ApprovalModal";
+import { ImageModal } from "./components/ImageModal";
+
+type SortOption = "default" | "price_desc" | "price_asc";
+
+const STORAGE_KEYS = {
+  CART: "ny_luckydraw_cart_v2",
+  BUDGET: "ny_luckydraw_budget_v1",
+  IMAGES: "ny_luckydraw_images_v2",
+};
+
+const DEFAULT_BUDGET = 300000;
+
+export default function LuckyDrawCatalogPage() {
+  const [hydrated, setHydrated] = useState(false);
+  const [cart, setCart] = useState<Record<number, number>>({});
+  const [targetBudget, setTargetBudget] = useState<number>(DEFAULT_BUDGET);
+  const [budgetInput, setBudgetInput] = useState<string>(
+    DEFAULT_BUDGET.toLocaleString("th-TH")
+  );
+  const [customImages, setCustomImages] = useState<Record<number, string>>({});
+
+  // Filters & Sort (Default: ราคา: สูงไปต่ำ)
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState<Category>("ทั้งหมด");
+  const [sortBy, setSortBy] = useState<SortOption>("price_desc");
+  const [onlySelected, setOnlySelected] = useState(false);
+
+  // Modals & Drawers
+  const [isCartOpen, setIsCartOpen] = useState(false);
+  const [isApprovalOpen, setIsApprovalOpen] = useState(false);
+  const [editingImageProduct, setEditingImageProduct] =
+    useState<Product | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+
+  const showToast = useCallback((msg: string) => {
+    setToast(msg);
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), 2800);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  // Load persisted data from localStorage
+  useEffect(() => {
+    try {
+      const savedCart = localStorage.getItem(STORAGE_KEYS.CART);
+      if (savedCart) {
+        const parsed = JSON.parse(savedCart);
+        if (parsed && typeof parsed === "object") {
+          setCart(parsed);
+        }
+      }
+      const savedBudget = localStorage.getItem(STORAGE_KEYS.BUDGET);
+      if (savedBudget) {
+        const parsedBudget = Number(savedBudget);
+        if (!Number.isNaN(parsedBudget) && parsedBudget >= 0) {
+          setTargetBudget(parsedBudget);
+          setBudgetInput(parsedBudget.toLocaleString("th-TH"));
+        }
+      }
+      const savedImages = localStorage.getItem(STORAGE_KEYS.IMAGES);
+      if (savedImages) {
+        const parsedImgs = JSON.parse(savedImages);
+        if (parsedImgs && typeof parsedImgs === "object") {
+          setCustomImages(parsedImgs);
+        }
+      }
+    } catch {
+      // Ignore storage read errors
+    } finally {
+      setHydrated(true);
+    }
+  }, []);
+
+  // Save cart to localStorage
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      localStorage.setItem(STORAGE_KEYS.CART, JSON.stringify(cart));
+    } catch {
+      // Ignore quota errors
+    }
+  }, [cart, hydrated]);
+
+  // Save budget to localStorage
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      localStorage.setItem(STORAGE_KEYS.BUDGET, String(targetBudget));
+    } catch {
+      // Ignore
+    }
+  }, [targetBudget, hydrated]);
+
+  // Save custom images to localStorage
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      localStorage.setItem(STORAGE_KEYS.IMAGES, JSON.stringify(customImages));
+    } catch {
+      showToast("พื้นที่จัดเก็บรูปภาพในเบราว์เซอร์เต็ม แนะนำให้ใช้ลิงก์ URL แทน");
+    }
+  }, [customImages, hydrated, showToast]);
+
+  // Cart Actions
+  const handleSetQuantity = useCallback((productId: number, qty: number) => {
+    setCart((prev) => {
+      const next = { ...prev };
+      if (qty <= 0) {
+        delete next[productId];
+      } else {
+        next[productId] = qty;
+      }
+      return next;
+    });
+  }, []);
+
+  const handleClearCart = useCallback(() => {
+    if (window.confirm("ต้องการล้างรายการของรางวัลทั้งหมดในตะกร้าใช่หรือไม่?")) {
+      setCart({});
+      setOnlySelected(false);
+      showToast("ล้างตะกร้าสินค้าเรียบร้อยแล้ว");
+    }
+  }, [showToast]);
+
+  const handleSaveCustomImage = useCallback(
+    (productId: number, imageUrl: string | null) => {
+      setCustomImages((prev) => {
+        const next = { ...prev };
+        if (!imageUrl) {
+          delete next[productId];
+        } else {
+          next[productId] = imageUrl;
+        }
+        return next;
+      });
+      showToast(
+        imageUrl ? "บันทึกรูปภาพสินค้าเรียบร้อยแล้ว" : "รีเซ็ตเป็นไอคอนเริ่มต้นแล้ว"
+      );
+    },
+    [showToast]
+  );
+
+  // Budget input handling
+  const handleBudgetChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const digits = e.target.value.replace(/[^0-9]/g, "");
+    if (digits === "") {
+      setTargetBudget(0);
+      setBudgetInput("");
+      return;
+    }
+    const num = Math.min(99999999, parseInt(digits, 10));
+    setTargetBudget(num);
+    setBudgetInput(num.toLocaleString("th-TH"));
+  };
+
+  // Derived cart details
+  const cartItems: CartItemDetail[] = useMemo(() => {
+    return INITIAL_PRODUCTS.filter((p) => (cart[p.id] ?? 0) > 0).map((p) => {
+      const quantity = cart[p.id];
+      return {
+        product: p,
+        quantity,
+        subtotal: p.price * quantity,
+      };
+    });
+  }, [cart]);
+
+  const totalQty = useMemo(
+    () => cartItems.reduce((sum, item) => sum + item.quantity, 0),
+    [cartItems]
+  );
+
+  const totalAmount = useMemo(
+    () => cartItems.reduce((sum, item) => sum + item.subtotal, 0),
+    [cartItems]
+  );
+
+  const categorySummaries: CategorySummary[] = useMemo(() => {
+    const map = new Map<
+      ProductCategory,
+      { itemCount: number; totalQty: number; subtotal: number }
+    >();
+    cartItems.forEach((item) => {
+      const cat = item.product.category;
+      const existing = map.get(cat) ?? { itemCount: 0, totalQty: 0, subtotal: 0 };
+      existing.itemCount += 1;
+      existing.totalQty += item.quantity;
+      existing.subtotal += item.subtotal;
+      map.set(cat, existing);
+    });
+
+    return Array.from(map.entries())
+      .map(([category, data]) => ({
+        category,
+        ...data,
+        percent: totalAmount > 0 ? (data.subtotal / totalAmount) * 100 : 0,
+      }))
+      .sort((a, b) => b.subtotal - a.subtotal);
+  }, [cartItems, totalAmount]);
+
+  // Category counts for tabs
+  const categoryCounts = useMemo(() => {
+    const counts: Record<Category, number> = {
+      ทั้งหมด: INITIAL_PRODUCTS.length,
+      ทองคำ: 0,
+      "ทีวี & เครื่องเสียง": 0,
+      "มือถือ & แท็บเล็ต & โน้ตบุ๊ก": 0,
+      สมาร์ทวอทช์: 0,
+      เครื่องใช้ไฟฟ้าในบ้าน: 0,
+      "ไลฟ์สไตล์ & สุขภาพ": 0,
+    };
+    INITIAL_PRODUCTS.forEach((p) => {
+      counts[p.category] += 1;
+    });
+    return counts;
+  }, []);
+
+  // Filtered & sorted product list
+  const filteredProducts = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    let list = INITIAL_PRODUCTS.filter((p) => {
+      if (selectedCategory !== "ทั้งหมด" && p.category !== selectedCategory) {
+        return false;
+      }
+      if (onlySelected && !(cart[p.id] > 0)) {
+        return false;
+      }
+      if (q) {
+        const haystack =
+          `${p.id} ${p.name} ${p.spec} ${p.category}`.toLowerCase();
+        return haystack.includes(q);
+      }
+      return true;
+    });
+
+    if (sortBy === "price_desc") {
+      list = [...list].sort((a, b) => Number(b.price) - Number(a.price));
+    } else if (sortBy === "price_asc") {
+      list = [...list].sort((a, b) => Number(a.price) - Number(b.price));
+    } else {
+      list = [...list].sort((a, b) => Number(a.id) - Number(b.id));
+    }
+    return list;
+  }, [searchQuery, selectedCategory, sortBy, onlySelected, cart]);
+
+  // Budget bar calculations
+  const remaining = targetBudget - totalAmount;
+  const isOverBudget = targetBudget > 0 && totalAmount > targetBudget;
+  const rawPercent =
+    targetBudget > 0 ? (totalAmount / targetBudget) * 100 : totalAmount > 0 ? 100 : 0;
+  const barPercent = Math.min(100, Math.max(0, rawPercent));
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[#F5F5F5] pb-24">
+      {/* Shopee-style Top Brand Header */}
+      <header className="bg-gradient-to-r from-[#EE4D2D] via-[#F65532] to-[#FF6533] text-white shadow-sm">
+        <div className="max-w-7xl mx-auto px-4 py-3.5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-white/15 border border-white/25 backdrop-blur-xs flex items-center justify-center shrink-0">
+              <Gift className="w-6 h-6 text-white" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="text-base sm:text-xl font-bold tracking-tight leading-tight">
+                  แค็ตตาล็อกเลือกของรางวัลจับฉลากปีใหม่
+                </h1>
+                <span className="text-[10px] sm:text-[11px] font-semibold bg-amber-300 text-amber-950 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
+                  <Sparkles className="w-3 h-3" />
+                  New Year Lucky Draw
+                </span>
+              </div>
+              <p className="text-xs text-white/85 mt-0.5">
+                เลือกของรางวัล ระบุจำนวนชิ้น และตรวจสอบงบประมาณแบบเรียลไทม์ ({INITIAL_PRODUCTS.length} รายการ)
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 self-end sm:self-auto">
+            <button
+              type="button"
+              onClick={() => setIsCartOpen(true)}
+              className="relative inline-flex items-center gap-2 bg-white text-[#EE4D2D] hover:bg-orange-50 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold shadow-xs transition cursor-pointer"
+            >
+              <ShoppingCart className="w-4 h-4" />
+              <span>ตะกร้าของรางวัล</span>
+              <span className="bg-[#EE4D2D] text-white text-[11px] font-bold px-2 py-0.5 rounded-full min-w-[1.5rem] text-center">
+                {formatBaht(totalQty)}
+              </span>
+            </button>
+            {cartItems.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setIsApprovalOpen(true)}
+                className="inline-flex items-center gap-1.5 bg-white/15 hover:bg-white/25 border border-white/30 text-white px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition cursor-pointer"
+              >
+                <FileText className="w-4 h-4" />
+                <span className="hidden md:inline">ใบอนุมัติ</span>
+              </button>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* Sticky Budget Control Bar */}
+      <section
+        aria-label="แถบควบคุมงบประมาณ"
+        className={`sticky top-0 z-30 border-b transition-colors duration-200 shadow-xs ${
+          isOverBudget
+            ? "bg-red-50/95 border-red-200 backdrop-blur-md"
+            : "bg-white/95 border-slate-200/90 backdrop-blur-md"
+        }`}
+      >
+        <div className="max-w-7xl mx-auto px-4 py-3">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center">
+            {/* Target Budget Input */}
+            <div className="lg:col-span-4 flex items-center gap-2.5">
+              <label
+                htmlFor="target-budget-input"
+                className="text-xs font-semibold text-slate-600 whitespace-nowrap"
+              >
+                งบประมาณเป้าหมาย:
+              </label>
+              <div className="relative flex-1 max-w-[200px]">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-[#EE4D2D]">
+                  ฿
+                </span>
+                <input
+                  id="target-budget-input"
+                  type="text"
+                  inputMode="numeric"
+                  value={budgetInput}
+                  onChange={handleBudgetChange}
+                  placeholder="300,000"
+                  className="w-full pl-7 pr-10 py-1.5 text-sm font-bold text-slate-800 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[#EE4D2D] focus:ring-2 focus:ring-[#EE4D2D]/15"
+                />
+                <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] text-slate-400">
+                  บาท
+                </span>
+              </div>
+            </div>
+
+            {/* Progress Bar + Stats */}
+            <div className="lg:col-span-8 space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs">
+                <div className="flex items-center gap-2">
+                  <span className="text-slate-500">ใช้ไปแล้ว:</span>
+                  <span
+                    className={`font-bold text-sm ${
+                      isOverBudget ? "text-red-600" : "text-[#EE4D2D]"
+                    }`}
+                  >
+                    {formatBaht(totalAmount)} บาท
+                  </span>
+                  <span className="text-[11px] text-slate-400">
+                    ({rawPercent.toFixed(1)}% • {formatBaht(totalQty)} ชิ้น)
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  {isOverBudget ? (
+                    <span className="inline-flex items-center gap-1 font-bold text-red-600 bg-red-100 px-2.5 py-0.5 rounded-full">
+                      <AlertTriangle className="w-3.5 h-3.5" />
+                      เกินงบ {formatBaht(Math.abs(remaining))} บาท
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-2.5 py-0.5 rounded-full">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                      คงเหลือ {formatBaht(Math.max(0, remaining))} บาท
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* Progress Track */}
+              <div className="w-full h-2.5 bg-slate-200/80 rounded-full overflow-hidden">
+                <div
+                  className={`h-full rounded-full transition-all duration-300 ${
+                    isOverBudget
+                      ? "bg-gradient-to-r from-red-500 to-rose-600"
+                      : rawPercent >= 85
+                      ? "bg-gradient-to-r from-amber-500 to-[#EE4D2D]"
+                      : "bg-gradient-to-r from-[#FF7337] to-[#EE4D2D]"
+                  }`}
+                  style={{ width: `${barPercent}%` }}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Main Content */}
+      <main className="max-w-7xl w-full mx-auto px-4 pt-5 flex-1 space-y-4">
+        {/* Search, Sort & Filter Controls */}
+        <div className="bg-white rounded-2xl p-3.5 sm:p-4 shadow-2xs border border-slate-200/80 space-y-3.5">
+          <div className="flex flex-col md:flex-row gap-3">
+            {/* Search Input */}
+            <div className="relative flex-1">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="ค้นหาชื่อของรางวัล, ยี่ห้อ, รุ่น หรือสเปก (เช่น ทองคำ, TCL, Philips, พัดลม)..."
+                className="w-full pl-10 pr-9 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#EE4D2D] focus:ring-2 focus:ring-[#EE4D2D]/15 transition"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 rounded-full cursor-pointer"
+                  aria-label="ล้างคำค้นหา"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+
+            {/* Sort & Selected Toggle */}
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setOnlySelected((prev) => !prev)}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium border transition cursor-pointer ${
+                  onlySelected
+                    ? "bg-[#EE4D2D] text-white border-[#EE4D2D]"
+                    : "bg-white text-slate-700 border-slate-200 hover:border-[#EE4D2D]/50"
+                }`}
+              >
+                <Filter className="w-4 h-4" />
+                <span>ที่เลือกแล้ว ({cartItems.length})</span>
+              </button>
+
+              <div className="relative flex items-center">
+                <ArrowUpDown className="w-4 h-4 text-slate-400 absolute left-3 pointer-events-none" />
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as SortOption)}
+                  aria-label="เรียงลำดับสินค้า"
+                  className="pl-9 pr-8 py-2.5 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-[#EE4D2D] focus:ring-2 focus:ring-[#EE4D2D]/15 cursor-pointer"
+                >
+                  <option value="price_desc">ราคา: สูงไปต่ำ</option>
+                  <option value="price_asc">ราคา: ต่ำไปสูง</option>
+                  <option value="default">เรียง: ตามลำดับรายการ</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          {/* Category Tabs */}
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+            {CATEGORIES.map((cat) => {
+              const isActive = selectedCategory === cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat)}
+                  className={`px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap transition flex items-center gap-1.5 cursor-pointer border ${
+                    isActive
+                      ? "bg-[#EE4D2D] text-white border-[#EE4D2D] shadow-xs"
+                      : "bg-slate-50 text-slate-600 border-slate-200/80 hover:bg-orange-50 hover:text-[#EE4D2D] hover:border-orange-200"
+                  }`}
+                >
+                  <span>{cat}</span>
+                  <span
+                    className={`text-[11px] px-1.5 py-0.2 rounded-full ${
+                      isActive
+                        ? "bg-white/20 text-white"
+                        : "bg-slate-200/80 text-slate-600"
+                    }`}
+                  >
+                    {categoryCounts[cat]}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Results Info Bar */}
+        <div className="flex items-center justify-between text-xs text-slate-500 px-1">
+          <p>
+            แสดง <strong className="text-slate-800">{filteredProducts.length}</strong>{" "}
+            จากทั้งหมด {INITIAL_PRODUCTS.length} รายการ
+            {selectedCategory !== "ทั้งหมด" && (
+              <span> ในหมวด &ldquo;{selectedCategory}&rdquo;</span>
+            )}
+          </p>
+          <p className="hidden sm:block text-slate-400">
+            เคล็ดลับ: กดปุ่ม &ldquo;รูปภาพ&rdquo; หรือลากไฟล์รูปมาวางบนการ์ดเพื่อเปลี่ยนภาพสินค้าได้ทันที
+          </p>
+        </div>
+
+        {/* Product Grid */}
+        {filteredProducts.length === 0 ? (
+          <div className="bg-white rounded-2xl border border-slate-200/80 p-12 text-center">
+            <Search className="w-10 h-10 text-slate-300 mx-auto mb-3" />
+            <h3 className="text-base font-semibold text-slate-700">
+              ไม่พบรายการของรางวัลที่ค้นหา
+            </h3>
+            <p className="text-xs text-slate-500 mt-1 mb-4">
+              ลองเปลี่ยนคำค้นหาหรือเลือกหมวดหมู่ &ldquo;ทั้งหมด&rdquo;
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery("");
+                setSelectedCategory("ทั้งหมด");
+                setOnlySelected(false);
+              }}
+              className="px-4 py-2 text-xs font-semibold bg-[#EE4D2D] text-white rounded-lg hover:bg-[#D93F21] transition cursor-pointer"
+            >
+              แสดงสินค้าทั้งหมด
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            {filteredProducts.map((product) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                quantity={cart[product.id] ?? 0}
+                customImage={customImages[product.id]}
+                onSetQuantity={handleSetQuantity}
+                onOpenImageModal={setEditingImageProduct}
+                onQuickImageDrop={(id, dataUrl) =>
+                  handleSaveCustomImage(id, dataUrl)
+                }
+              />
+            ))}
+          </div>
+        )}
+      </main>
+
+      {/* Floating Cart Button */}
+      <button
+        type="button"
+        onClick={() => setIsCartOpen(true)}
+        className={`fixed bottom-5 right-5 z-40 flex items-center gap-3 px-4 py-3 rounded-2xl shadow-xl border transition-all duration-200 hover:scale-[1.02] active:scale-95 cursor-pointer ${
+          isOverBudget
+            ? "bg-red-600 hover:bg-red-700 text-white border-red-400/50"
+            : "bg-[#EE4D2D] hover:bg-[#D93F21] text-white border-orange-300/40"
+        }`}
+        aria-label="เปิดตะกร้าสินค้า"
+      >
+        <div className="relative">
+          <ShoppingCart className="w-6 h-6" />
+          <span className="absolute -top-2 -right-2.5 bg-amber-300 text-amber-950 text-[11px] font-extrabold px-1.5 py-0.2 rounded-full min-w-[1.25rem] text-center shadow-xs">
+            {formatBaht(totalQty)}
+          </span>
+        </div>
+        <div className="text-left leading-tight pl-1 border-l border-white/25">
+          <p className="text-[10px] text-white/85 font-medium">
+            รวม {formatBaht(totalQty)} ชิ้น
+          </p>
+          <p className="text-sm sm:text-base font-bold">
+            ฿{formatBaht(totalAmount)}
+          </p>
+        </div>
+      </button>
+
+      {/* Cart Drawer */}
+      <CartDrawer
+        isOpen={isCartOpen}
+        onClose={() => setIsCartOpen(false)}
+        items={cartItems}
+        categorySummaries={categorySummaries}
+        customImages={customImages}
+        totalQty={totalQty}
+        totalAmount={totalAmount}
+        targetBudget={targetBudget}
+        onSetQuantity={handleSetQuantity}
+        onClearCart={handleClearCart}
+        onOpenApproval={() => {
+          setIsCartOpen(false);
+          setIsApprovalOpen(true);
+        }}
+      />
+
+      {/* Approval Summary Modal */}
+      <ApprovalModal
+        isOpen={isApprovalOpen}
+        onClose={() => setIsApprovalOpen(false)}
+        items={cartItems}
+        categorySummaries={categorySummaries}
+        totalQty={totalQty}
+        totalAmount={totalAmount}
+        targetBudget={targetBudget}
+        onNotify={showToast}
+      />
+
+      {/* Custom Product Image Modal */}
+      <ImageModal
+        product={editingImageProduct}
+        currentImage={
+          editingImageProduct
+            ? customImages[editingImageProduct.id]
+            : undefined
+        }
+        onClose={() => setEditingImageProduct(null)}
+        onSave={handleSaveCustomImage}
+      />
+
+      {/* Toast Notification */}
+      {toast && (
+        <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-slate-900/90 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-full shadow-lg backdrop-blur-xs flex items-center gap-2 animate-in fade-in slide-in-from-bottom-2 duration-150">
+          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+          <span>{toast}</span>
+        </div>
+      )}
+    </div>
+  );
+}
