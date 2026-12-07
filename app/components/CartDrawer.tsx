@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import {
   X,
   ShoppingCart,
@@ -11,6 +11,10 @@ import {
   AlertTriangle,
   PieChart,
   Package,
+  Image as ImageIcon,
+  Loader2,
+  Copy,
+  Check,
 } from "lucide-react";
 import {
   Product,
@@ -46,6 +50,9 @@ interface CartDrawerProps {
   onSetQuantity: (productId: number, qty: number) => void;
   onClearCart: () => void;
   onOpenApproval: () => void;
+  onExportImage: () => void;
+  isExportingImage: boolean;
+  onNotify: (msg: string) => void;
 }
 
 export function CartDrawer({
@@ -60,11 +67,80 @@ export function CartDrawer({
   onSetQuantity,
   onClearCart,
   onOpenApproval,
+  onExportImage,
+  isExportingImage,
+  onNotify,
 }: CartDrawerProps) {
+  const [copiedText, setCopiedText] = useState(false);
+
   if (!isOpen) return null;
 
   const remaining = targetBudget - totalAmount;
   const isOverBudget = targetBudget > 0 && totalAmount > targetBudget;
+
+  const handleCopySummary = async () => {
+    if (items.length === 0) return;
+    const dateStr = new Date().toLocaleDateString("th-TH", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+
+    const lines: string[] = [
+      "🎁 สรุปรายการของรางวัลจับฉลากปีใหม่",
+      `📅 วันที่จัดทำ: ${dateStr} น.`,
+      "━━━━━━━━━━━━━━━━━━━━",
+    ];
+
+    items.forEach((item, idx) => {
+      lines.push(
+        `${idx + 1}. ${item.product.name}\n   จำนวน ${formatBaht(
+          item.quantity
+        )} ชิ้น x ${formatBaht(item.product.price)} = ${formatBaht(
+          item.subtotal
+        )} บาท`
+      );
+    });
+
+    lines.push("━━━━━━━━━━━━━━━━━━━━");
+    lines.push("📊 สรุปแยกตามหมวดหมู่:");
+    categorySummaries.forEach((cat) => {
+      lines.push(
+        `• ${cat.category}: ${formatBaht(cat.totalQty)} ชิ้น (${formatBaht(
+          cat.subtotal
+        )} บาท)`
+      );
+    });
+
+    lines.push("━━━━━━━━━━━━━━━━━━━━");
+    lines.push(
+      `📦 จำนวนของรางวัลรวมทั้งหมด: ${formatBaht(totalQty)} ชิ้น (${items.length} รายการ)`
+    );
+    lines.push(`💰 ยอดรวมสุทธิทั้งสิ้น: ${formatBaht(totalAmount)} บาท`);
+    lines.push(`🎯 งบประมาณเป้าหมาย: ${formatBaht(targetBudget)} บาท`);
+    if (isOverBudget) {
+      lines.push(`⚠️ เกินงบประมาณ: ${formatBaht(Math.abs(remaining))} บาท`);
+    } else {
+      lines.push(`✅ งบประมาณคงเหลือ: ${formatBaht(remaining)} บาท`);
+    }
+
+    const text = lines.join("\n");
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+    }
+    setCopiedText(true);
+    onNotify("คัดลอกข้อความสรุปสำหรับ LINE เรียบร้อยแล้ว");
+    setTimeout(() => setCopiedText(false), 2500);
+  };
 
   return (
     <div
@@ -313,15 +389,57 @@ export function CartDrawer({
             </div>
           </div>
 
-          <button
-            type="button"
-            disabled={items.length === 0}
-            onClick={onOpenApproval}
-            className="w-full py-3 px-4 rounded-xl bg-[#EE4D2D] hover:bg-[#D93F21] disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition cursor-pointer"
-          >
-            <FileText className="w-4 h-4" />
-            สรุปใบรายการอนุมัติ (Export / Print)
-          </button>
+          <div className="space-y-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button
+                type="button"
+                disabled={items.length === 0 || isExportingImage}
+                onClick={onExportImage}
+                className="w-full py-3 px-3 rounded-xl bg-[#06C755] hover:bg-[#05B34C] disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-sm transition cursor-pointer"
+              >
+                {isExportingImage ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                    กำลังสร้างรูป...
+                  </>
+                ) : (
+                  <>
+                    <ImageIcon className="w-4 h-4 shrink-0" />
+                    ส่งรูปภาพตะกร้าทั้งหมด
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                disabled={items.length === 0}
+                onClick={handleCopySummary}
+                className="w-full py-3 px-3 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-sm transition cursor-pointer"
+              >
+                {copiedText ? (
+                  <>
+                    <Check className="w-4 h-4 shrink-0" />
+                    คัดลอกข้อความแล้ว!
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-4 h-4 shrink-0" />
+                    คัดลอกข้อความสรุป
+                  </>
+                )}
+              </button>
+            </div>
+
+            <button
+              type="button"
+              disabled={items.length === 0}
+              onClick={onOpenApproval}
+              className="w-full py-2.5 px-4 rounded-xl bg-[#EE4D2D] hover:bg-[#D93F21] disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition cursor-pointer"
+            >
+              <FileText className="w-4 h-4" />
+              สรุปใบรายการอนุมัติ (Export / Print)
+            </button>
+          </div>
         </div>
       </div>
     </div>

@@ -29,6 +29,7 @@ import {
 } from "./components/CartDrawer";
 import { ApprovalModal } from "./components/ApprovalModal";
 import { ImageModal } from "./components/ImageModal";
+import { ReceiptExporter } from "./components/ReceiptExporter";
 
 type SortOption = "default" | "price_desc" | "price_asc";
 
@@ -593,35 +594,53 @@ export default function LuckyDrawCatalogPage() {
         </div>
       </button>
 
-      {/* Cart Drawer */}
-      <CartDrawer
-        isOpen={isCartOpen}
-        onClose={() => setIsCartOpen(false)}
+      {/* Cart Drawer, Approval Modal & Full-Height Receipt Image Exporter */}
+      <ReceiptExporter
         items={cartItems}
         categorySummaries={categorySummaries}
         customImages={customImages}
         totalQty={totalQty}
         totalAmount={totalAmount}
         targetBudget={targetBudget}
-        onSetQuantity={handleSetQuantity}
-        onClearCart={handleClearCart}
-        onOpenApproval={() => {
-          setIsCartOpen(false);
-          setIsApprovalOpen(true);
-        }}
-      />
-
-      {/* Approval Summary Modal */}
-      <ApprovalModal
-        isOpen={isApprovalOpen}
-        onClose={() => setIsApprovalOpen(false)}
-        items={cartItems}
-        categorySummaries={categorySummaries}
-        totalQty={totalQty}
-        totalAmount={totalAmount}
-        targetBudget={targetBudget}
         onNotify={showToast}
-      />
+      >
+        {({ exportReceiptImage, isGenerating }) => (
+          <>
+            <CartDrawer
+              isOpen={isCartOpen}
+              onClose={() => setIsCartOpen(false)}
+              items={cartItems}
+              categorySummaries={categorySummaries}
+              customImages={customImages}
+              totalQty={totalQty}
+              totalAmount={totalAmount}
+              targetBudget={targetBudget}
+              onSetQuantity={handleSetQuantity}
+              onClearCart={handleClearCart}
+              onOpenApproval={() => {
+                setIsCartOpen(false);
+                setIsApprovalOpen(true);
+              }}
+              onExportImage={exportReceiptImage}
+              isExportingImage={isGenerating}
+              onNotify={showToast}
+            />
+
+            <ApprovalModal
+              isOpen={isApprovalOpen}
+              onClose={() => setIsApprovalOpen(false)}
+              items={cartItems}
+              categorySummaries={categorySummaries}
+              totalQty={totalQty}
+              totalAmount={totalAmount}
+              targetBudget={targetBudget}
+              onNotify={showToast}
+              onExportImage={exportReceiptImage}
+              isExportingImage={isGenerating}
+            />
+          </>
+        )}
+      </ReceiptExporter>
 
       {/* Custom Product Image Modal */}
       <ImageModal
